@@ -1,0 +1,124 @@
+// @name RoleColorEverywhere
+// @description Show role gradients in voice channels and role colors on @mentions.
+// @version 0.2.8
+// @platform windows-x86_64
+// @permissions gateway native
+// @enabled false
+
+@RESOLVER@
+
+@VOICE_CACHE@
+
+if (phoenix.native && phoenix.stores) {
+    const native = phoenix.native;
+    const cacheOnlyUrl = "https://role-color-everywhere.invalid/voice-color.dll";
+    let active = true;
+    let accountGeneration = 0;
+    let library;
+    const queue = new Set(), processed = new Map();
+    let epoch=0, removeMentions;
+    function resetMentions(){
+        epoch++;queue.clear();processed.clear();
+        if(library!==undefined)native.call(library,"mention_set","");
+    }
+    async function observeMentions(){
+        removeMentions=phoenix.ui.addMessageAccessory({placement:"content",render(ctx){
+            const id=ctx.messageId;
+            if(active && settings.mentions && id && queue.size<256 && !(processed.get(id)>Date.now()))queue.add(id);
+            return null;
+        }});
+        removeMentions?.update?.();
+        let warned=false;
+        while(active){
+            await phoenix.sleep(200);
+            if(!active||!settings.mentions||!queue.size)continue;
+            const ids=[...queue].slice(0,32),gen=epoch;
+            for(const id of ids)queue.delete(id);
+            try{
+                const tags=await messageTags(phoenix.stores,ids);
+                if(!active||gen!==epoch||!settings.mentions)continue;
+                for(const tag of tags)native.call(library,"mention_set",tag);
+                for(const id of ids){
+                    if(processed.size>=1024)processed.delete(processed.keys().next().value);
+                    processed.set(id,Date.now()+60000);
+                    if(tags.length)removeMentions?.update?.(id);
+                }
+            }catch{
+                if(!warned)phoenix.log.warn("Could not resolve inline mentions.");
+                warned=true;
+            }
+        }
+    }
+
+    const settings = phoenix.settings.define({
+        mentions:{type:"switch",title:"Chat Mentions",default:true,
+            description:"Apply role gradients to @mentions only.",
+            onChange(){resetMentions();removeMentions?.update?.();}},
+        voiceUsers: {
+            type:"switch", title:"Voice Users", default:true,
+            description:"Show role colors and gradients in voice channels. Speaking brightens the name.",
+            onChange() {
+                accountGeneration++;
+                if (library !== undefined) native.call(library,"role_reset");
+            }
+        }
+    });
+
+
+    phoenix.onUnload(() => {
+        active = false; resetMentions(); removeMentions?.();
+
+    });
+
+    phoenix.onAccountSwitch?.(() => { resetMentions();
+        accountGeneration++;
+
+        if (library !== undefined) native.call(library, "role_reset");
+    });
+
+    async function run() {
+        library = await native.load(cacheOnlyUrl, "@SHA256@");
+        if(!active)return; observeMentions().catch(()=>phoenix.log.warn("Mention tracking unavailable."));
+        let reportedColor = false;
+        let reportedCacheError = false;
+
+        while (active) {
+            if (!settings.voiceUsers) { await phoenix.sleep(450); continue; }
+            const request = native.call(library, "role_next");
+            if (request && /^[1-9]\d{0,19}:[1-9]\d{0,19}:[1-9]\d{0,19}$/.test(request)) {
+                const [guildId, userId] = request.split(":");
+                const generation = accountGeneration;
+                let color = null;
+                try {
+                    color = await resolveCachedParticipant(phoenix.stores, guildId, userId);
+                } catch {
+                    if (!reportedCacheError) {
+                        reportedCacheError = true;
+                        phoenix.log.warn("RoleColorEverywhere could not read the Phoenix role cache.");
+                    }
+                }
+
+                if (active && settings.voiceUsers && generation === accountGeneration) {
+                    const accepted = native.call(library, "role_set", [request, color?.primary ?? 0, (color?.secondary ?? -1)+1, (color?.tertiary ?? -1)+1].join(":"));
+                    if (accepted === "1" && color && !reportedColor) {
+                        reportedColor = true;
+                        phoenix.log.info("RoleColorEverywhere resolved a sidebar voice participant’s role color.");
+                    }
+                }
+            }
+            await phoenix.sleep(request ? 100 : 450);
+        }
+    }
+
+    run().catch(error => {
+        if (active) phoenix.log.error("RoleColorEverywhere could not load.", String(error));
+    });
+}
+
+
+
+
+
+
+
+

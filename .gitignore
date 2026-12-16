@@ -1,0 +1,4 @@
+*.lib
+*.obj
+voice-color-check.dll
+*.log
