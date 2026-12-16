@@ -4,6 +4,11 @@
 
 Show role colors on names in voice channels and on @mentions in posted server messages. Enhanced roles get a left-to-right gradient. Single-color roles keep their color. Regular message text stays unchanged.
 
+> [!WARNING]
+> **Install and use at your own risk.** This community plugin runs native code inside Phoenix. Phoenix or Sunbird updates can break compatibility, cause crashes, or lead to data loss. Back up your settings first and only approve builds you trust.
+>
+> Using a modified client may put your Discord account at risk of restrictions, suspension, or a ban. Review [Discord’s Terms of Service](https://discord.com/terms) before installing.
+
 ## Install
 
 1. [Download the plugin and source](https://github.com/Arrests-Local/RoleColorEverywhere/archive/refs/heads/main.zip) and extract the ZIP. You need Phoenix with Sunbird already installed.
@@ -37,3 +42,11 @@ node --test *.test.mjs
 Use -Kernel32 to specify an alternate SDK path to the x64 kernel32.lib. For JavaScript-only changes edit the template or modules and run node build.cjs. The published hash above applies only to the bundled build.
 
 Inspired by [Vencord’s RoleColorEverywhere](https://github.com/Vendicated/Vencord/tree/main/src/plugins/roleColorEverywhere). This is an independent community plugin for Sunbird.
+
+## License and liability
+
+Copyright © 2026 Arrests-Local and RoleColorEverywhere contributors.
+
+RoleColorEverywhere for Sunbird is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). You may use, modify, and redistribute it under those terms.
+
+The plugin is provided **as is, without warranty**, to the extent permitted by applicable law. Sections 15–17 of the [license](LICENSE) explain the warranty disclaimer, limits on liability for damages, and how local law affects those limits.
